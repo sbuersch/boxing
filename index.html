@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Boxing Sparring Round Plan</title>
+  <title>Boxing Round Timer</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <style>
@@ -12,159 +12,446 @@
       --glove-dark: #8e1b1b;
       --ring-dark: #14141c;
       --ring-panel: #1e1e2a;
+      --boxer-glow: #ffab00;
+    }
+
+    /* ---------- full viewport, no scroll ---------- */
+    html, body {
+      height: 100%;
+      overflow: hidden;
     }
     body {
       background: linear-gradient(160deg, var(--ring-dark) 0%, #1a1224 100%);
-      min-height: 100vh;
       color: #e8e8f0;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
     }
+
+    /* Grid: title auto, settings auto (hug content), timer takes the rest */
+    .app-shell {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: clamp(0.3rem, 1vh, 0.75rem);
+      padding: clamp(0.3rem, 1vh, 0.9rem) clamp(0.6rem, 2vw, 1.75rem);
+      max-width: 1000px;
+      margin: 0 auto;
+      box-sizing: border-box;
+    }
+
     .hero-title {
       font-weight: 900;
       letter-spacing: .5px;
       text-shadow: 0 3px 12px rgba(198, 40, 40, .45);
+      font-size: clamp(0.9rem, 1.9vh, 1.5rem);
+      margin: 0;
+      text-align: center;
+      white-space: nowrap;
     }
     .accent { color: #ff5252; }
-    .input-group-text {
+    .hero-title .fight-icon { font-size: .9em; }
+
+    /* ---------- compact setup card (hugs its content) ---------- */
+    .setup-card {
       background: var(--ring-panel);
-      border-color: #33334a;
-      color: #cfcfe0;
+      border: 1px solid #2e2e42;
+      border-radius: 12px;
+      padding: clamp(0.25rem, 0.6vh, 0.5rem) clamp(0.5rem, 1.5vw, 0.9rem);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, .2);
+      align-self: start;
     }
+
+    .setup-row {
+      display: flex;
+      align-items: center;
+      gap: clamp(0.3rem, 1vw, 0.75rem);
+      padding: clamp(0.15rem, 0.45vh, 0.3rem) 0;
+      border-bottom: 1px solid #2a2a3c;
+    }
+    .setup-row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .setup-row:first-of-type { padding-top: 0; }
+
+    .setup-row-label {
+      flex: 0 0 clamp(60px, 11vw, 100px);
+      font-size: clamp(0.46rem, 0.95vh, 0.64rem);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: #a0a8b8;
+    }
+
+    .setup-row-controls {
+      display: flex;
+      align-items: center;
+      gap: clamp(0.2rem, 0.6vw, 0.4rem);
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Compact inputs */
     .boxer-input {
       background: #101018;
-      border-color: #33334a;
+      border: 2px solid #44445a;
       color: #fff;
-      font-weight: 700;
+      font-weight: 900;
       text-align: center;
+      font-size: clamp(0.8rem, 1.7vh, 1.2rem);
+      height: clamp(1.6rem, 3.2vh, 2.2rem);
+      padding: 0 0.3rem;
+      border-radius: 8px;
+      text-shadow: 0 0 12px rgba(255, 171, 0, 0.3);
+      transition: border-color .15s, box-shadow .15s;
+      flex: 1;
+      min-width: 0;
+      max-width: 110px;
     }
     .boxer-input:focus {
-      border-color: var(--glove-red);
-      box-shadow: 0 0 0 .25rem rgba(198, 40, 40, .3);
+      border-color: var(--boxer-glow);
+      box-shadow: 0 0 0 .16rem rgba(255, 171, 0, .35), 0 0 15px rgba(255, 171, 0, .3);
+      background: #101018;
+      color: #fff;
     }
+    .boxer-input::-webkit-outer-spin-button,
+    .boxer-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .boxer-input[type=number] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .btn-adjust {
+      background: #101018;
+      border: 2px solid #44445a;
+      color: #e8e8f0;
+      font-weight: 800;
+      font-size: clamp(0.5rem, 1.05vh, 0.7rem);
+      border-radius: 7px;
+      padding: 0 clamp(0.25rem, 0.65vw, 0.5rem);
+      transition: all .15s;
+      line-height: 1;
+      white-space: nowrap;
+      height: clamp(1.6rem, 3.2vh, 2.2rem);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-adjust:hover {
+      border-color: var(--boxer-glow);
+      color: var(--boxer-glow);
+      background: #1a1a24;
+    }
+    .btn-adjust:active { transform: scale(0.96); }
+
+    /* ---------- compact action row buttons ---------- */
+    .action-row .setup-row-controls {
+      gap: clamp(0.2rem, 0.6vw, 0.4rem);
+    }
+    .action-btn {
+      border: none;
+      border-radius: 8px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: clamp(1.6rem, 3.2vh, 2.2rem);
+      transition: all .15s;
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 0 .3rem;
+    }
+
+    .btn-randomize-sm {
+      background: linear-gradient(135deg, var(--glove-red), var(--glove-dark));
+      color: #fff;
+      font-size: clamp(0.75rem, 1.5vh, 1rem);
+    }
+    .btn-randomize-sm:hover {
+      background: linear-gradient(135deg, #e53935, var(--glove-red));
+      color: #fff;
+    }
+
+    .btn-start-big {
+      background: linear-gradient(135deg, #2e7d32, #1b5e20);
+      color: #fff;
+      font-size: clamp(0.9rem, 1.9vh, 1.3rem);
+      box-shadow: 0 0 18px rgba(46, 125, 50, 0.3);
+    }
+    .btn-start-big:hover {
+      background: linear-gradient(135deg, #43a047, #2e7d32);
+      color: #fff;
+      box-shadow: 0 0 25px rgba(46, 125, 50, 0.5);
+    }
+    .btn-start-big:focus {
+      outline: none;
+      box-shadow: 0 0 0 .2rem rgba(255, 171, 0, .5), 0 0 18px rgba(255, 171, 0, .3);
+    }
+
     .btn-go {
       background: linear-gradient(135deg, var(--glove-red), var(--glove-dark));
-      border: none;
-      font-weight: 800;
-      letter-spacing: 1px;
+      color: #fff;
+      box-shadow: 0 0 18px rgba(198, 40, 40, 0.3);
     }
     .btn-go:hover {
       background: linear-gradient(135deg, #e53935, var(--glove-red));
       color: #fff;
     }
-    .card-ring {
-      background: var(--ring-panel);
+    .btn-go:focus {
+      outline: none;
+      box-shadow: 0 0 0 .2rem rgba(255, 171, 0, .5), 0 0 18px rgba(255, 171, 0, .3);
+    }
+
+    .btn-reset-icon {
+      background: #2a2a3a;
+      color: #d0d4dc;
+      border: 2px solid #44445a;
+      font-size: clamp(0.75rem, 1.5vh, 1rem);
+    }
+    .btn-reset-icon:hover { border-color: #888; color: #fff; }
+
+    .btn-next-icon {
+      background: #2a2418;
+      color: #ffb74d;
+      border: 2px solid #ffb74d;
+      font-size: clamp(0.75rem, 1.5vh, 1rem);
+    }
+    .btn-next-icon:hover { background: #3a3018; color: #ffd88a; }
+
+    /* ---------- timer panel: fills ALL remaining space ---------- */
+    .timer-panel {
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(198, 40, 40, .12), transparent 55%),
+        var(--ring-panel);
       border: 1px solid #2e2e42;
       border-radius: 14px;
-      transition: transform .12s ease, box-shadow .12s ease;
-    }
-    .card-ring:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
-    }
-    .round-badge {
-      background: linear-gradient(135deg, var(--glove-red), var(--glove-dark));
-      font-weight: 800;
-    }
-    .fight-row {
+      min-height: 0;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: .5rem;
-      padding: .45rem .75rem;
-      border-radius: 8px;
-      background: #14141e;
-      border: 1px solid #2a2a3c;
-    }
-    .fighter {
-      flex: 1;
-      font-weight: 600;
+      justify-content: space-evenly;
+      padding: clamp(0.4rem, 1.4vh, 1.25rem) clamp(0.6rem, 2vw, 1.75rem);
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, .2);
       overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
-    .fighter.right { text-align: right; }
-    .vs {
-      color: var(--glove-red);
-      font-weight: 900;
-      font-size: .85rem;
-      flex: 0 0 auto;
-    }
-    .bye-row {
-      color: #9a9ab0;
-      font-style: italic;
-    }
-    .stat-pill {
+
+    .round-indicator {
+      font-weight: 600;
       background: #101018;
       border: 1px solid #2e2e42;
-      font-weight: 600;
+      border-radius: 20px;
+      padding: clamp(0.1rem, 0.4vh, 0.3rem) clamp(0.5rem, 1.4vw, 1rem);
+      display: inline-block;
+      font-size: clamp(0.55rem, 1.3vh, 0.85rem);
+      white-space: nowrap;
     }
-    .table-plan td, .table-plan th { vertical-align: middle; }
-    #emptyState { border: 2px dashed #33334a; }
-    .form-check-input:checked {
-      background-color: var(--glove-red);
-      border-color: var(--glove-red);
+
+    /* Timer now grows to consume the freed vertical space */
+    .timer-display {
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .04em;
+      font-size: clamp(3.5rem, 17vh, 11rem);
+      text-shadow: 0 0 30px rgba(255, 82, 82, 0.25);
+      transition: color .2s, text-shadow .2s;
+      margin: clamp(0.1rem, 0.6vh, 0.5rem) 0;
+    }
+    .timer-display.rest {
+      color: #ffd54f;
+      text-shadow: 0 0 30px rgba(255, 213, 79, 0.35);
+    }
+    .timer-display.finished {
+      color: #ff5252;
+      animation: pulseRed 0.9s infinite alternate;
+    }
+    @keyframes pulseRed {
+      from { text-shadow: 0 0 18px rgba(255, 82, 82, 0.4); }
+      to   { text-shadow: 0 0 50px rgba(255, 82, 82, 0.95); }
+    }
+
+    .timer-label {
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: #a0a8b8;
+      font-size: clamp(0.5rem, 1.2vh, 0.85rem);
+      margin-bottom: clamp(0.1rem, 0.5vh, 0.35rem);
+    }
+
+    .timer-progress {
+      height: clamp(5px, 1vh, 12px);
+      border-radius: 10px;
+      background: #101018;
+      width: 100%;
+      max-width: 680px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,.4);
+      margin-bottom: clamp(0.2rem, 0.9vh, 0.65rem);
+    }
+    .timer-progress .progress-bar {
+      background: linear-gradient(90deg, var(--glove-red), #ff8a80);
+      transition: width 0.2s linear;
+    }
+
+    /* pairing box grows a bit too */
+    .pairing-current {
+      background: #101018;
+      border: 2px solid var(--glove-red);
+      border-radius: 14px;
+      padding: clamp(0.4rem, 1.4vh, 1.2rem) clamp(0.4rem, 1.3vw, 0.9rem);
+      text-align: center;
+      box-shadow: 0 0 25px rgba(198, 40, 40, 0.2);
+      color: #fff;
+      width: 100%;
+      max-width: 680px;
+      overflow: hidden;
+    }
+    .pairing-context-label {
+      font-size: clamp(0.55rem, 1.2vh, 0.85rem);
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--boxer-glow);
+      margin-bottom: clamp(0.15rem, 0.7vh, 0.5rem);
+      display: block;
+    }
+    .pairing-context-label.current { color: #ff5252; }
+
+    .pairing-list {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(0.15rem, 0.6vh, 0.45rem);
+      max-height: clamp(100px, 26vh, 340px);
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .pairing-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: clamp(0.1rem, 0.5vw, 0.35rem);
+    }
+
+    .boxer-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #ffab00, #ff6d00);
+      color: #0a0a10;
+      font-weight: 900;
+      border-radius: 50%;
+      width: clamp(2rem, 6.5vh, 4.2rem);
+      height: clamp(2rem, 6.5vh, 4.2rem);
+      font-size: clamp(1rem, 3.2vh, 2.2rem);
+      box-shadow: 0 0 15px rgba(255, 171, 0, 0.6);
+      font-variant-numeric: tabular-nums;
+      flex: 0 0 auto;
+    }
+
+    .vs-label {
+      color: var(--glove-red);
+      font-weight: 900;
+      font-size: clamp(0.65rem, 1.8vh, 1.2rem);
+      margin: 0 clamp(0.15rem, 0.7vw, 0.5rem);
+      flex: 0 0 auto;
+    }
+
+    #validationMsg {
+      min-height: 0;
+      font-size: clamp(0.55rem, 1.1vh, 0.72rem);
+      margin-top: 0.1rem;
+    }
+
+    /* tiny screens: relax fixed heights a bit so nothing clips */
+    @media (max-height: 560px) {
+      .hero-title { display: none; }
+      .timer-display { font-size: clamp(2.8rem, 14vh, 6rem); }
+      .boxer-input, .btn-adjust, .action-btn { height: 1.55rem; }
+      .pairing-list { max-height: 80px; }
     }
   </style>
 </head>
 <body>
 
-<div class="container py-4 py-lg-5">
-  <div class="text-center mb-4">
-    <h1 class="hero-title h1 mt-0">
-      <i class="bi bi-emoji-fight me-2 accent"></i>Sparring Round Plan
-      <i class="bi bi-emoji-fight ms-2 accent" style="transform: scaleX(-1); display:inline-block;"></i>
-    </h1>
-    <p class="text-secondary mb-0">Round-robin plan: every boxer spars with every other boxer exactly once.</p>
-  </div>
+<div class="app-shell">
 
-  <!-- Controls -->
-  <div class="card-ring p-3 p-lg-4 mb-4">
-    <form id="planForm" class="row g-3 align-items-center" onsubmit="return false;">
-      <div class="col-12 col-md-auto">
-        <label for="numBoxers" class="form-label mb-1 text-secondary small text-uppercase fw-semibold">Boxers</label>
-        <input type="number" id="numBoxers" class="form-control boxer-input" min="2" max="60" value="6" required>
+  <h1 class="hero-title">
+    <i class="bi bi-emoji-fight me-1 accent"></i>Boxing Round Timer<i class="bi bi-emoji-fight ms-1 accent" style="transform: scaleX(-1); display:inline-block;"></i>
+  </h1>
+
+  <!-- Compact setup card (hugs content) -->
+  <div class="setup-card">
+    <form id="planForm" onsubmit="return false;">
+      <div class="setup-row">
+        <div class="setup-row-label">Boxers</div>
+        <div class="setup-row-controls">
+          <button type="button" class="btn-adjust" data-target="numBoxers" data-delta="-1" title="-1 boxer">−1</button>
+          <input type="number" id="numBoxers" class="form-control boxer-input" min="2" max="60" value="6" required>
+          <button type="button" class="btn-adjust" data-target="numBoxers" data-delta="1" title="+1 boxer">+1</button>
+        </div>
       </div>
-      <div class="col-12 col-md-auto">
-        <label class="form-label mb-1 text-secondary small text-uppercase fw-semibold">&nbsp;</label>
-        <button type="button" id="goBtn" class="btn btn-go btn-lg px-5">
-          <i class="bi bi-lightning-charge-fill me-1"></i>GO
-        </button>
+      <div class="setup-row">
+        <div class="setup-row-label">Round (sec)</div>
+        <div class="setup-row-controls">
+          <button type="button" class="btn-adjust" data-target="roundTimeInput" data-delta="-10" title="-10 seconds">−10</button>
+          <input type="number" id="roundTimeInput" class="form-control boxer-input" min="1" max="600" value="150" step="1">
+          <button type="button" class="btn-adjust" data-target="roundTimeInput" data-delta="10" title="+10 seconds">+10</button>
+        </div>
       </div>
-      <div class="col-12 col-md-auto ms-auto">
-        <div class="form-check form-switch mt-2">
-          <input class="form-check-input" type="checkbox" id="shufflePairs" checked>
-          <label class="form-check-label small text-secondary" for="shufflePairs">Shuffle fight order</label>
+      <div class="setup-row">
+        <div class="setup-row-label">Break (sec)</div>
+        <div class="setup-row-controls">
+          <button type="button" class="btn-adjust" data-target="breakTimeInput" data-delta="-10" title="-10 seconds">−10</button>
+          <input type="number" id="breakTimeInput" class="form-control boxer-input" min="0" max="300" value="40" step="1">
+          <button type="button" class="btn-adjust" data-target="breakTimeInput" data-delta="10" title="+10 seconds">+10</button>
+        </div>
+      </div>
+      <div class="setup-row action-row">
+        <div class="setup-row-label">Actions</div>
+        <div class="setup-row-controls">
+          <button type="button" id="randomizeBtn" class="action-btn btn-randomize-sm" title="Randomize plan">
+            <i class="bi bi-shuffle"></i>
+          </button>
+          <button type="button" id="startPauseBtn" class="action-btn btn-start-big" title="Start / Pause">
+            <i class="bi bi-play-fill"></i>
+          </button>
+          <button type="button" id="resetTimerBtn" class="action-btn btn-reset-icon" title="Reset timer">
+            <i class="bi bi-arrow-counterclockwise"></i>
+          </button>
+          <button type="button" id="nextRoundBtn" class="action-btn btn-next-icon" title="Next round">
+            <i class="bi bi-skip-forward-fill"></i>
+          </button>
         </div>
       </div>
     </form>
-    <div id="validationMsg" class="text-danger small mt-2"></div>
+    <div id="validationMsg" class="text-danger"></div>
   </div>
 
-  <!-- Stats -->
-  <div id="stats" class="d-none row g-2 mb-4">
-    <div class="col-6 col-md-2"><div class="stat-pill text-center rounded p-2"><div class="small text-secondary">Boxers</div><span id="statBoxers">–</span></div></div>
-    <div class="col-6 col-md-2"><div class="stat-pill text-center rounded p-2"><div class="small text-secondary">Rounds</div><span id="statRounds">–</span></div></div>
-    <div class="col-6 col-md-2"><div class="stat-pill text-center rounded p-2"><div class="small text-secondary">Fights</div><span id="statFights">–</span></div></div>
-    <div class="col-6 col-md-2"><div class="stat-pill text-center rounded p-2"><div class="small text-secondary">Fights / boxer</div><span id="statPerBoxer">–</span></div></div>
-  </div>
-
-  <!-- Plan -->
-  <div id="emptyState" class="rounded-3 p-5 text-center text-secondary mb-4">
-    <i class="bi bi-emoji-fight display-4 d-block mb-3 accent" style="opacity:.6"></i>
-    Enter a number of boxers and hit <strong class="accent">GO</strong> to generate a random sparring plan.
-  </div>
-
-  <div id="plan" class="row g-3"></div>
-
-  <!-- Full table view -->
-  <div id="tableView" class="card-ring p-3 mt-4 d-none">
-    <h6 class="fw-bold"><i class="bi bi-table me-2 accent"></i>Full plan</h6>
-    <div class="table-responsive">
-      <table class="table table-sm table-plan align-middle mb-0" id="planTable"></table>
+  <!-- Timer panel: fills ALL remaining space -->
+  <div class="timer-panel" id="timerPanel">
+    <div id="roundLabel" class="round-indicator">Round 1 / 3</div>
+    <div id="timerDisplay" class="timer-display">00:30</div>
+    <div class="timer-label" id="timerModeLabel">ROUND TIME</div>
+    <div class="progress timer-progress">
+      <div id="timerProgressBar" class="progress-bar" role="progressbar" style="width: 100%"></div>
     </div>
-  </div>
 
-  <div class="text-center text-secondary small mt-5">
-    <button id="copyBtn" class="btn btn-outline-secondary btn-sm d-none"><i class="bi bi-clipboard me-1"></i>Copy plan</button>
+    <div id="currentPairing" class="pairing-current">
+      <span id="pairingContextLabel" class="pairing-context-label current">
+        <i class="bi bi-people-fill me-1"></i>Current Round
+      </span>
+      <div id="pairingText" class="pairing-list">
+        <div class="pairing-row">
+          <span class="boxer-num">1</span>
+          <span class="vs-label">VS</span>
+          <span class="boxer-num">2</span>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -173,7 +460,41 @@
 
 const $ = (id) => document.getElementById(id);
 
-// Fisher–Yates shuffle (returns a new shuffled array)
+let currentPlan = [];
+let currentNumBoxers = 0;
+let currentRoundIndex = 0;
+let hasStartedOnce = false;
+
+/* ---------- audio ---------- */
+let audioCtx = null;
+function getAudioContext() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function playBeeps(count, freq, gap, dur) {
+  try {
+    const ctx = getAudioContext();
+    const now = ctx.currentTime;
+    for (let i = 0; i < count; i++) {
+      const t = now + i * gap;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.3, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    }
+  } catch (e) { console.warn('Audio not available', e); }
+}
+function ringStartBell() { playBeeps(2, 880, 0.35, 0.25); }
+function ringEndBell()   { playBeeps(5, 660, 0.28, 0.22); }
+
+/* ---------- plan generation ---------- */
 function shuffle(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -182,15 +503,9 @@ function shuffle(arr) {
   }
   return a;
 }
-
-/**
- * Classic circle-method round robin.
- * Returns an array of rounds; each round is a list of [a, b] pairs
- * (indices). For odd N one boxer rests per round (bye).
- */
 function roundRobin(n) {
   const players = Array.from({ length: n }, (_, i) => i);
-  if (n % 2 === 1) players.push(null); // bye slot
+  if (n % 2 === 1) players.push(null);
   const size = players.length;
   const rounds = [];
   for (let r = 0; r < size - 1; r++) {
@@ -201,101 +516,266 @@ function roundRobin(n) {
       if (a !== null && b !== null) pairs.push([a, b]);
     }
     rounds.push(pairs);
-    // rotate everyone except the pinned first slot
     players.splice(1, 0, players.pop());
   }
   return rounds;
 }
-
-/** Verify every pair occurs exactly once (dev sanity check). */
-function verifyPlan(n, rounds) {
-  const seen = new Set();
-  for (const round of rounds) {
-    for (const [a, b] of round) {
-      const key = Math.min(a, b) + "-" + Math.max(a, b);
-      if (seen.has(key)) throw new Error("Duplicate pair: " + key);
-      seen.add(key);
-    }
-  }
-  if (seen.size !== n * (n - 1) / 2) throw new Error("Missing pairs");
-}
-
 function buildPlan(n) {
   let rounds = roundRobin(n);
-  verifyPlan(n, rounds);
-
-  // Randomize: shuffle round order and fight order within each round.
-  if ($("shufflePairs").checked) {
-    rounds = shuffle(rounds);
-    rounds = rounds.map((pairs) => shuffle(pairs));
-  }
+  rounds = shuffle(rounds);
+  rounds = rounds.map((pairs) => shuffle(pairs));
   return rounds;
 }
 
-function render(rounds, n) {
-  const planEl = $("plan");
-  planEl.innerHTML = "";
-  const totalFights = n * (n - 1) / 2;
+/* ---------- timer state ---------- */
+let timerState = {
+  running: false,
+  mode: 'round',
+  remainingSeconds: 150,
+  roundSeconds: 150,
+  breakSeconds: 40,
+  intervalId: null,
+  audioRung: false
+};
 
-  $("stats").classList.remove("d-none");
-  $("statBoxers").textContent = n;
-  $("statRounds").textContent = rounds.length;
-  $("statFights").textContent = totalFights;
-  $("statPerBoxer").textContent = n - 1;
+/* ---------- UI helpers ---------- */
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+function buildPairingHTML(pairs) {
+  if (!pairs || pairs.length === 0) return '<div class="pairing-row">No fights this round</div>';
+  return pairs.map(([a, b]) => `
+    <div class="pairing-row">
+      <span class="boxer-num">${a + 1}</span>
+      <span class="vs-label">VS</span>
+      <span class="boxer-num">${b + 1}</span>
+    </div>
+  `).join('');
+}
 
-  let tableRows = "";
-  rounds.forEach((pairs, idx) => {
-    const col = document.createElement("div");
-    col.className = "col-12 col-md-6 col-xl-4";
+function updatePairingDisplay() {
+  const pairingTextEl = $("pairingText");
+  const ctxLabel = $("pairingContextLabel");
+  const totalRounds = currentPlan.length;
 
-    const fightsHtml = pairs
-      .map(([a, b]) =>
-        `<div class="fight-row">
-           <span class="fighter">Boxer ${a + 1}</span>
-           <span class="vs">VS</span>
-           <span class="fighter right">Boxer ${b + 1}</span>
-         </div>`)
-      .join("");
+  if (totalRounds === 0 || currentRoundIndex >= totalRounds) {
+    pairingTextEl.innerHTML = '<div class="pairing-row">No plan loaded</div>';
+    ctxLabel.innerHTML = '<i class="bi bi-people-fill me-1"></i>Boxers';
+    ctxLabel.classList.add('current');
+    return;
+  }
 
-    const bye = (pairs.length * 2 < n) ?
-      `<div class="fight-row bye-row">Boxer ${[...Array(n).keys()].find(i => !pairs.some(p => p.includes(i))) + 1} rests</div>` :
-      "";
+  let displayIndex = currentRoundIndex;
+  let labelText = 'Current Round';
+  let labelClass = 'current';
 
-    col.innerHTML = `
-      <div class="card-ring p-3 h-100">
-        <div class="d-flex align-items-center gap-2 mb-3">
-          <span class="badge rounded-pill round-badge px-3 py-2">Round ${idx + 1}</span>
-          <span class="small text-secondary">${pairs.length} fight${pairs.length > 1 ? "s" : ""}</span>
-        </div>
-        <div class="d-grid gap-2">${fightsHtml}${bye}</div>
-      </div>`;
-    planEl.appendChild(col);
+  if (timerState.mode === 'break') {
+    displayIndex = (currentRoundIndex + 1) % totalRounds;
+    labelText = 'Next Round';
+    labelClass = '';
+  }
 
-    const pairsText = pairs.map(([a, b]) => `Boxer ${a + 1} vs Boxer ${b + 1}`).join(" · ");
-    tableRows += `<tr><th class="pe-2" style="white-space:nowrap">Round ${idx + 1}</th><td>${pairsText}</td></tr>`;
-  });
+  const pairs = currentPlan[displayIndex];
+  pairingTextEl.innerHTML = buildPairingHTML(pairs);
 
-  const table = $("planTable");
-  table.innerHTML = `<tbody>${tableRows}</tbody>`;
-  $("tableView").classList.remove("d-none");
-  $("copyBtn").classList.remove("d-none");
+  const icon = labelClass === 'current' ? 'bi-people-fill' : 'bi-skip-forward-fill';
+  ctxLabel.innerHTML = `<i class="bi ${icon} me-1"></i>${labelText} · Round ${displayIndex + 1} / ${totalRounds}`;
+  ctxLabel.classList.toggle('current', labelClass === 'current');
+}
 
-  // keep copy button text in sync
-  $("copyBtn").onclick = async () => {
-    const text = rounds
-      .map((pairs, i) => `Round ${i + 1}: ` + pairs.map(([a, b]) => `Boxer ${a + 1} vs Boxer ${b + 1}`).join(", "))
-      .join("\n");
-    try {
-      await navigator.clipboard.writeText(text);
-      $("copyBtn").innerHTML = '<i class="bi bi-check-lg me-1"></i>Copied!';
-    } catch {
-      $("copyBtn").innerHTML = '<i class="bi bi-x-lg me-1"></i>Copy failed';
+function updateTimerDisplay() {
+  const display = $("timerDisplay");
+  const modeLabel = $("timerModeLabel");
+  const progressBar = $("timerProgressBar");
+  const total = timerState.mode === 'round' ? timerState.roundSeconds : timerState.breakSeconds;
+  const remaining = timerState.remainingSeconds;
+
+  display.textContent = formatTime(remaining);
+  display.classList.remove('rest', 'finished');
+  if (timerState.mode === 'break') {
+    display.classList.add('rest');
+    modeLabel.textContent = 'BREAK TIME';
+  } else {
+    modeLabel.textContent = 'ROUND TIME';
+  }
+  if (remaining === 0 && timerState.running) display.classList.add('finished');
+
+  const pct = total > 0 ? (remaining / total) * 100 : 0;
+  progressBar.style.width = pct + '%';
+
+  const totalRounds = currentPlan.length;
+  if (totalRounds > 0 && currentRoundIndex < totalRounds) {
+    if (timerState.mode === 'break') {
+      $("roundLabel").textContent = `Round ${currentRoundIndex + 1} / ${totalRounds} · Break`;
+    } else {
+      $("roundLabel").textContent = `Round ${currentRoundIndex + 1} / ${totalRounds}`;
     }
-    setTimeout(() => { $("copyBtn").innerHTML = '<i class="bi bi-clipboard me-1"></i>Copy plan'; }, 1500);
+  } else {
+    $("roundLabel").textContent = 'Round – / –';
+  }
+
+  updatePairingDisplay();
+}
+
+/* ---------- timer control ---------- */
+function stopTimer() {
+  if (timerState.intervalId) {
+    clearInterval(timerState.intervalId);
+    timerState.intervalId = null;
+  }
+  timerState.running = false;
+  updateStartPauseBtn();
+  updatePairingDisplay();
+}
+
+function updateStartPauseBtn() {
+  const btn = $("startPauseBtn");
+  if (timerState.running) {
+    btn.innerHTML = '<i class="bi bi-pause-fill"></i>';
+    btn.classList.remove('btn-start-big');
+    btn.classList.add('btn-go');
+    btn.title = 'Pause';
+  } else {
+    btn.innerHTML = '<i class="bi bi-play-fill"></i>';
+    btn.classList.add('btn-start-big');
+    btn.classList.remove('btn-go');
+    btn.title = 'Start';
+  }
+}
+
+function focusStartPause() {
+  const btn = $("startPauseBtn");
+  if (btn) btn.focus();
+}
+
+function resetTimerToRound(roundIdx) {
+  stopTimer();
+  if (currentPlan.length === 0) {
+    timerState.remainingSeconds = 0;
+    updateTimerDisplay();
+    return;
+  }
+  currentRoundIndex = Math.min(roundIdx, currentPlan.length - 1);
+  timerState.mode = 'round';
+  timerState.remainingSeconds = timerState.roundSeconds;
+  timerState.audioRung = false;
+  updateTimerDisplay();
+  $("timerDisplay").classList.remove('finished');
+}
+
+function makeTick(onFinished) {
+  return () => {
+    if (timerState.remainingSeconds > 0) {
+      timerState.remainingSeconds--;
+      updateTimerDisplay();
+    }
+    if (timerState.remainingSeconds <= 0) {
+      clearInterval(timerState.intervalId);
+      timerState.intervalId = null;
+      timerState.running = false;
+      updateStartPauseBtn();
+      if (!timerState.audioRung) {
+        ringEndBell();
+        timerState.audioRung = true;
+      }
+      updateTimerDisplay();
+      if (typeof onFinished === 'function') onFinished();
+    }
   };
 }
 
-function go() {
+function beginBreak() {
+  if (timerState.breakSeconds > 0) {
+    setTimeout(() => {
+      timerState.mode = 'break';
+      timerState.remainingSeconds = timerState.breakSeconds;
+      timerState.audioRung = false;
+      timerState.running = true;
+      updateStartPauseBtn();
+      updateTimerDisplay();
+      focusStartPause();
+
+      timerState.intervalId = setInterval(
+        makeTick(() => beginNextRound()),
+        1000
+      );
+    }, 2000);
+  } else {
+    setTimeout(() => beginNextRound(), 2000);
+  }
+}
+
+function beginNextRound() {
+  if (currentRoundIndex < currentPlan.length - 1) {
+    currentRoundIndex++;
+    timerState.mode = 'round';
+    timerState.remainingSeconds = timerState.roundSeconds;
+    timerState.audioRung = false;
+    timerState.running = true;
+    updateStartPauseBtn();
+    updateTimerDisplay();
+    focusStartPause();
+    timerState.intervalId = setInterval(
+      makeTick(() => beginBreak()),
+      1000
+    );
+  } else {
+    updateTimerDisplay();
+  }
+}
+
+function startPauseToggle() {
+  if (currentPlan.length === 0) {
+    alert('Please generate a plan first (hit RANDOMIZE).');
+    return;
+  }
+  if (timerState.running) { stopTimer(); return; }
+
+  getAudioContext();
+  if (timerState.remainingSeconds <= 0) {
+    timerState.remainingSeconds = timerState.mode === 'round'
+      ? timerState.roundSeconds : timerState.breakSeconds;
+  }
+  timerState.running = true;
+  timerState.audioRung = false;
+  updateStartPauseBtn();
+
+  if (timerState.mode === 'round' && !hasStartedOnce) {
+    ringStartBell();
+    hasStartedOnce = true;
+  }
+
+  timerState.intervalId = setInterval(
+    makeTick(() => {
+      if (timerState.mode === 'round') {
+        beginBreak();
+      } else {
+        beginNextRound();
+      }
+    }),
+    1000
+  );
+}
+
+function resetTimer() {
+  stopTimer();
+  hasStartedOnce = false;
+  if (currentPlan.length > 0) {
+    currentRoundIndex = 0;
+    timerState.mode = 'round';
+    timerState.remainingSeconds = timerState.roundSeconds;
+    timerState.audioRung = false;
+    updateTimerDisplay();
+  } else {
+    timerState.remainingSeconds = 0;
+    updateTimerDisplay();
+  }
+}
+
+/* ---------- RANDOMIZE ---------- */
+function randomize() {
   const n = parseInt($("numBoxers").value, 10);
   const msg = $("validationMsg");
   msg.textContent = "";
@@ -305,18 +785,105 @@ function go() {
     return;
   }
   if (n > 60) {
-    msg.textContent = "Please keep it under 60 boxers to keep the plan usable.";
+    msg.textContent = "Please keep it under 60 boxers.";
     return;
   }
 
-  $("emptyState").classList.add("d-none");
-  render(buildPlan(n), n);
+  currentNumBoxers = n;
+  currentPlan = buildPlan(n);
+  timerState.roundSeconds = parseInt($("roundTimeInput").value) || 150;
+  timerState.breakSeconds = parseInt($("breakTimeInput").value) || 40;
+  hasStartedOnce = false;
+  resetTimerToRound(0);
 }
 
-$("goBtn").addEventListener("click", go);
-$("numBoxers").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+/* ---------- listeners ---------- */
+$("randomizeBtn").addEventListener("click", randomize);
+$("numBoxers").addEventListener("keydown", (e) => { if (e.key === "Enter") randomize(); });
+$("startPauseBtn").addEventListener("click", startPauseToggle);
+$("resetTimerBtn").addEventListener("click", resetTimer);
+$("nextRoundBtn").addEventListener("click", () => {
+  if (currentPlan.length === 0) return;
+  stopTimer();
+  currentRoundIndex = (currentRoundIndex + 1) % currentPlan.length;
+  timerState.mode = 'round';
+  timerState.remainingSeconds = timerState.roundSeconds;
+  timerState.audioRung = false;
+  updateTimerDisplay();
+});
 
-go(); // initial demo plan on load
+/* +/- adjust buttons */
+document.querySelectorAll('.btn-adjust').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const targetId = btn.dataset.target;
+    const delta = parseInt(btn.dataset.delta, 10);
+    const input = $(targetId);
+    const min = parseInt(input.min, 10);
+    const max = parseInt(input.max, 10);
+    let val = parseInt(input.value, 10) || 0;
+    val = Math.max(min, Math.min(max, val + delta));
+    input.value = val;
+
+    if (targetId === 'roundTimeInput') {
+      if (!timerState.running) {
+        timerState.roundSeconds = val;
+        if (timerState.mode === 'round') {
+          timerState.remainingSeconds = val;
+          updateTimerDisplay();
+        }
+      }
+    } else if (targetId === 'breakTimeInput') {
+      if (!timerState.running) {
+        timerState.breakSeconds = val;
+        if (timerState.mode === 'break') {
+          timerState.remainingSeconds = val;
+          updateTimerDisplay();
+        }
+      }
+    }
+  });
+});
+
+$("roundTimeInput").addEventListener("change", () => {
+  if (!timerState.running) {
+    let v = parseInt($("roundTimeInput").value, 10);
+    if (isNaN(v) || v < 1) v = 1;
+    if (v > 600) v = 600;
+    $("roundTimeInput").value = v;
+    timerState.roundSeconds = v;
+    if (timerState.mode === 'round') {
+      timerState.remainingSeconds = v;
+      updateTimerDisplay();
+    }
+  }
+});
+$("breakTimeInput").addEventListener("change", () => {
+  if (!timerState.running) {
+    let v = parseInt($("breakTimeInput").value, 10);
+    if (isNaN(v) || v < 0) v = 0;
+    if (v > 300) v = 300;
+    $("breakTimeInput").value = v;
+    timerState.breakSeconds = v;
+    if (timerState.mode === 'break') {
+      timerState.remainingSeconds = v;
+      updateTimerDisplay();
+    }
+  }
+});
+$("numBoxers").addEventListener("change", () => {
+  let v = parseInt($("numBoxers").value, 10);
+  if (isNaN(v) || v < 2) v = 2;
+  if (v > 60) v = 60;
+  $("numBoxers").value = v;
+});
+
+/* initial plan */
+randomize();
+
+/* focus Start button on page load */
+window.addEventListener("load", () => {
+  $("startPauseBtn").focus();
+});
 </script>
 </body>
 </html>
